@@ -171,7 +171,13 @@ class UserController extends Controller
 
             // set the response data
             if ($user) {
-                $user->sendApiEmailVerificationNotification();
+                try {
+                    $user->sendApiEmailVerificationNotification();
+                } catch (\Throwable $e) { // e.g. mail transport (SES) failure; the user is created and can request a resend
+                    Log::error('Email verification mail failed for new user '.$user->id.': '.$e->getMessage());
+
+                    return Response::json(['message' => 'email_verification_failed'], 500);
+                }
 
                 return Response::json(['email_verification_sent'], 201);
             } else {

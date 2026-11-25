@@ -9,6 +9,7 @@ use Illuminate\Foundation\Auth\VerifiesEmails;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Attributes\Controllers\Middleware;
+use Illuminate\Support\Facades\Log;
 
 /**
  * @group Api\Auth\VerificationController
@@ -110,7 +111,13 @@ class VerificationController extends Controller
             //            return redirect($this->redirectPath());
         }
 
-        $user->sendApiEmailVerificationNotification();
+        try {
+            $user->sendApiEmailVerificationNotification();
+        } catch (\Throwable $e) { // e.g. mail transport (SES) failure
+            Log::error('Email verification resend failed for user '.$user->id.': '.$e->getMessage());
+
+            return response()->json('email_verification_failed', 500);
+        }
 
         return response()->json('email_verification_sent');
         //        return back()->with('resent', true);

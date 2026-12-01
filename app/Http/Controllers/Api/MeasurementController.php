@@ -1550,9 +1550,15 @@ class MeasurementController extends Controller
         // Add cleaned weight
         if ($loadCleanWeight) {
             $alter_request = $request;
-            $alter_request['id'] = [$alter_request['id']];
+            // cleanedWeightQuery() validates id, key and hive_id as arrays (it supports multiple devices)
+            foreach (['id', 'key', 'hive_id'] as $device_input) {
+                if ($alter_request->filled($device_input) && ! is_array($alter_request->input($device_input))) {
+                    $alter_request[$device_input] = [$alter_request->input($device_input)];
+                }
+            }
             $clean_weight_query = $this->cleanedWeightQuery($alter_request);
-            $clean_weight_out = Device::getInfluxQuery($clean_weight_query, 'data');
+            // on validation or device lookup failure a JsonResponse is returned instead of an Influx query string
+            $clean_weight_out = is_string($clean_weight_query) ? Device::getInfluxQuery($clean_weight_query, 'data') : [];
             array_shift($clean_weight_out);
             if (count($sensors_out) == 0) {
                 $sensors_out = $clean_weight_out;
@@ -1718,11 +1724,13 @@ class MeasurementController extends Controller
             // Add cleaned weight
 
             $cleanWeight_query = $this->cleanedWeightQuery($request);
-            // if(count($queries)>1){
-            $cleanWeight_query = 'SELECT mean(net_weight_kg) as mean_net_weight_kg, stddev(net_weight_kg) as sd_net_weight_kg  FROM ('.$cleanWeight_query.') where '.$whereTime.' '.$groupByResolution.' '.$limit;
-            // }
+            $cleanWeight_out = [];
 
-            $cleanWeight_out = Device::getInfluxQuery($cleanWeight_query, 'data');
+            // on validation or device lookup failure a JsonResponse is returned instead of an Influx query string
+            if (is_string($cleanWeight_query)) {
+                $cleanWeight_query = 'SELECT mean(net_weight_kg) as mean_net_weight_kg, stddev(net_weight_kg) as sd_net_weight_kg  FROM ('.$cleanWeight_query.') where '.$whereTime.' '.$groupByResolution.' '.$limit;
+                $cleanWeight_out = Device::getInfluxQuery($cleanWeight_query, 'data');
+            }
             // return Response::json( ['ccw' => count($cleanWeight_out), 'so' => count($sensors_out)] );
             if (count($cleanWeight_out) == (count($sensors_out) + 1)) {
                 array_shift($cleanWeight_out);

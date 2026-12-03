@@ -74,7 +74,6 @@ return [
     'languages'     => 'languages',
     'language'      => 'language',
     'switch_language'=>'Switch language',
-    'Translations'  => 'Translations',
     'Physical_quantity' => 'Physical quantity',
     'unit'          => 'unit',
     'Source'        => 'Information source',
